@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+<title>Ventiquattro finestre</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap">
+<style>
+  /* Concept: una facciata di notte con 24 finestre ad arco. Ogni finestra aperta si accende. */
+  :root {
+    --night: #0e1830;
+    --night-2: #16264a;
+    --pane: #18284a;
+    --frame: #34507f;
+    --snow: #eef3fa;
+    --muted: #a3b3cf;
+    --lamp: #f4b95a;
+    --lamp-ink: #3a2306;
+    --paper: #f4f7f3;
+    --paper-ink: #1f3a37;
+    --paper-gold: #b08840;
+    --paper-mute: #5d7471;
+    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+    --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background:
+      radial-gradient(1px 1px at 12% 18%, rgba(238,243,250,.7), transparent 60%),
+      radial-gradient(1px 1px at 78% 9%, rgba(238,243,250,.6), transparent 60%),
+      radial-gradient(1.5px 1.5px at 44% 6%, rgba(238,243,250,.5), transparent 60%),
+      radial-gradient(1px 1px at 90% 34%, rgba(238,243,250,.5), transparent 60%),
+      radial-gradient(1px 1px at 6% 52%, rgba(238,243,250,.4), transparent 60%),
+      linear-gradient(180deg, #0b1428 0%, var(--night) 45%, #132243 100%);
+    background-color: var(--night);
+    color: var(--snow);
+    font-family: var(--sans);
+    padding-block: 32px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  header { display: flex; flex-direction: column; gap: 10px; }
+  .eyebrow { font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--lamp); }
+  .lede { margin: 0; color: var(--muted); max-width: 46ch; line-height: 1.55; text-wrap: pretty; }
+  .status { min-height: 1.4em; font-size: .95rem; color: var(--lamp); margin: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 720px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } }
+
+  .door {
+    position: relative; appearance: none; cursor: pointer; padding: 0;
+    aspect-ratio: 3 / 4; width: 100%;
+    border: 2px solid var(--frame);
+    border-radius: 50% 50% 8px 8px / 30% 30% 8px 8px;
+    background: linear-gradient(180deg, #1d3057, var(--pane));
+    color: var(--snow);
+    font-family: var(--serif); font-size: clamp(1.3rem, 5.4vw, 2rem);
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18%;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .3s ease, background .3s ease;
+  }
+  .door::before, .door::after { content: ""; position: absolute; background: var(--frame); opacity: .55; }
+  .door::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  .door::after { top: 50%; left: 0; right: 0; height: 1px; }
+  .door span { position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
+  .door:hover { transform: translateY(-2px); }
+  .door:focus-visible { outline: 3px solid var(--snow); outline-offset: 3px; }
+
+  .door[data-state="locked"] { opacity: .5; }
+  .door[data-state="ready"] { border-color: var(--lamp); box-shadow: 0 0 0 3px rgba(244,185,90,.18); }
+  .door[data-state="today"] { border-color: var(--lamp); animation: pulse 3.2s ease-in-out infinite; }
+  .door[data-state="open"] {
+    border-color: #ffd58a;
+    background: radial-gradient(circle at 50% 70%, #ffe2a8 0%, var(--lamp) 55%, #e5973f 100%);
+    color: var(--lamp-ink);
+    box-shadow: 0 0 28px rgba(244,185,90,.38);
+  }
+  .door[data-state="open"]::before, .door[data-state="open"]::after { background: #8a5518; opacity: .35; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 3px rgba(244,185,90,.15); } 50% { box-shadow: 0 0 0 6px rgba(244,185,90,.3), 0 0 22px rgba(244,185,90,.25); } }
+  @media (prefers-reduced-motion: reduce) {
+    .door, .door[data-state="today"] { animation: none; transition: none; }
+    .door:hover { transform: none; }
+  }
+
+  footer { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; }
+  footer a { color: var(--muted); }
+
+  .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(6,12,26,.78); display: flex; align-items: center; justify-content: center;
+    padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .card { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; background: var(--night-2); border: 1px solid var(--frame); border-radius: 16px; padding: 28px 26px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 60px rgba(244,185,90,.12); }
+  .card .num { font-family: var(--serif); font-size: 3.4rem; line-height: 1; color: var(--lamp); }
+  .card .kind { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .card p { margin: 0; font-size: 1.15rem; line-height: 1.6; text-wrap: pretty; }
+  .close { align-self: flex-start; margin-top: 6px; appearance: none; border: 1px solid var(--frame); background: transparent; color: var(--snow); font: inherit; padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+  .close:hover { border-color: var(--lamp); color: var(--lamp); }
+  .close:focus-visible { outline: 3px solid var(--snow); outline-offset: 2px; }
+
+  .card.wide { max-width: 520px; }
+  #cVoucher { padding: 4px 0 6px; }
+  .voucher { position: relative; background: var(--paper); color: var(--paper-ink); border-radius: 6px; padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 12px; outline: 1px solid var(--paper-gold); outline-offset: -8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: rotate(-1deg); }
+  .v-top { display: flex; align-items: center; gap: 10px; color: var(--paper-gold); }
+  .v-top svg { width: 30px; height: 30px; flex: none; }
+  .v-brand { font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 700; }
+  .v-code { margin-left: auto; font-size: .72rem; letter-spacing: .1em; color: var(--paper-mute); font-variant-numeric: tabular-nums; }
+  .v-title { font-family: var(--serif); font-size: clamp(1.7rem, 7vw, 2.3rem); line-height: 1.1; text-wrap: balance; padding-block: 6px 2px; }
+  .v-row { display: flex; align-items: baseline; gap: 10px; font-size: 1rem; }
+  .v-row span { width: 2.2rem; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--paper-mute); }
+  .v-row b { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; flex: 1; min-width: 0; border-bottom: 1px solid rgba(31,58,55,.3); padding-bottom: 2px; }
+  .v-perf { position: relative; margin-block: 6px 2px; border-top: 2px dashed rgba(31,58,55,.35); }
+  .v-perf::before, .v-perf::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--night-2); }
+  .v-perf::before { left: -34px; }
+  .v-perf::after { right: -34px; }
+  .v-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: .82rem; font-weight: 500; }
+  .v-fine { font-size: .72rem; color: var(--paper-mute); }
+  .v-clausola { font-size: .95rem; font-weight: 500; line-height: 1.4; padding: 9px 12px; border-radius: 4px; background: rgba(176,136,64,.14); }
+  @media (prefers-reduced-motion: reduce) { .voucher, .ticket, .menu { transform: none; } }
+
+  .ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 88px; background: #b8432f; color: #fff1e4; border-radius: 8px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: rotate(1deg); }
+  .t-main { padding: 18px 16px 14px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .t-kicker { font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: #ffd9a8; }
+  .t-title { font-size: clamp(1.3rem, 6vw, 1.8rem); font-weight: 700; line-height: 1.1; text-transform: uppercase; text-wrap: balance; }
+  .t-row { display: flex; gap: 10px; font-size: .82rem; align-items: baseline; }
+  .t-row span { width: 3.4rem; flex: none; font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: #ffd9a8; }
+  .t-row b { font-weight: 500; min-width: 0; }
+  .t-bars { height: 26px; margin-top: 4px; opacity: .85; background: repeating-linear-gradient(90deg, #fff1e4 0 2px, transparent 2px 4px, #fff1e4 4px 5px, transparent 5px 9px, #fff1e4 9px 12px, transparent 12px 14px); }
+  .t-stub { position: relative; background: #f6e6d3; color: #4a1d12; border-left: 2px dashed rgba(74,29,18,.45); border-radius: 0 8px 8px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12px 6px; }
+  .t-stub::before, .t-stub::after { content: ""; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--night-2); }
+  .t-stub::before { top: -10px; }
+  .t-stub::after { bottom: -10px; }
+  .t-admit { font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; }
+  .t-n { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+  .t-code { font-size: .62rem; letter-spacing: .06em; }
+
+  .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; }
+  .dl-btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 11px 20px; border-radius: 999px; background: var(--lamp); color: var(--lamp-ink); }
+  .dl-btn:hover { filter: brightness(1.08); }
+  .dl-btn:focus-visible { outline: 3px solid var(--snow); outline-offset: 3px; }
+  .dl-msg { font-size: .85rem; color: var(--muted); }
+  #cText { white-space: pre-line; }
+
+  .busta { position: relative; display: block; width: 100%; height: 190px; padding: 0; border: 0; cursor: pointer; background: #c19a63; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; font: inherit; color: var(--lamp-ink); transform: rotate(-.8deg); transition: transform .2s ease; }
+  .busta:hover { transform: rotate(0deg) translateY(-2px); }
+  .busta:focus-visible { outline: 3px solid var(--snow); outline-offset: 3px; }
+  .busta::before, .busta::after { content: ""; position: absolute; inset: 0; background: #b58d58; z-index: 1; }
+  .busta::before { clip-path: polygon(0 0, 52% 58%, 0 100%); }
+  .busta::after { clip-path: polygon(100% 0, 48% 58%, 100% 100%); }
+  .b-flap { position: absolute; left: 0; right: 0; top: 0; height: 62%; background: #a9824f; clip-path: polygon(0 0, 100% 0, 50% 100%); z-index: 2; }
+  .b-seal { position: absolute; left: 50%; top: 62%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #b8432f; color: #ffe3d6; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; box-shadow: 0 2px 8px rgba(0,0,0,.35); z-index: 3; }
+  .b-txt { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: .75rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; z-index: 3; }
+  .svela { animation: svela .5s ease backwards; }
+  @keyframes svela { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .busta { transition: none; transform: none; } .svela { animation: none; } }
+  #cCanzone { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 20px; border: 1px solid var(--frame); border-radius: 12px; background: rgba(244,185,90,.06); }
+  .song-t { font-family: var(--serif); font-size: 1.5rem; line-height: 1.15; text-wrap: balance; }
+  .song-a { font-size: .9rem; color: var(--muted); }
+  .song-link { display: inline-block; text-decoration: none; margin-top: 10px; }
+  .song-v { font-size: .95rem; color: var(--lamp); margin-top: 6px; }
+  .card .nota { margin: 0; padding-top: 14px; border-top: 1px solid var(--frame); font-size: .95rem; line-height: 1.5; color: var(--lamp); }
+
+  .menu { position: relative; background: #241f1c; color: #f2e9dc; border-radius: 4px; padding: 30px 26px 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; outline: 1px solid #e0a458; outline-offset: -8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: rotate(-.7deg); }
+  .m-kicker { font-size: .68rem; letter-spacing: .26em; text-transform: uppercase; color: #e0a458; }
+  .m-name { font-family: var(--serif); font-size: clamp(2.2rem, 10vw, 3rem); line-height: 1; }
+  .m-sub { font-size: .8rem; color: #b9ab98; }
+  .m-rule { width: 60%; height: 1px; background: rgba(224,164,88,.5); margin-block: 10px; }
+  .m-lbl { font-size: .66rem; letter-spacing: .22em; text-transform: uppercase; color: #b9ab98; }
+  .m-guest { font-family: var(--serif); font-size: 1.8rem; }
+  .m-dish { font-family: var(--serif); font-size: 1.55rem; line-height: 1.15; text-wrap: balance; }
+  .m-desc { font-size: .85rem; color: #d9cdbb; max-width: 28ch; line-height: 1.4; }
+  .m-foot { display: flex; width: 100%; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; font-size: .78rem; color: #b9ab98; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Dicembre 2026</div>
+    <h1 id="titolo">Per te, <em>una finestra</em> al giorno</h1>
+    <p class="lede" id="intro"></p>
+    <p class="status" id="stato" role="status" aria-live="polite"></p>
+  </header>
+
+  <main class="grid" id="griglia" aria-label="Le 24 finestre"></main>
+
+  <footer>
+    <span id="conta"></span>
+    <a href="#anteprima" id="anteprima">Anteprima: sblocca tutte le finestre</a>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cNum">
+    <div class="num" id="cNum"></div>
+    <div class="kind" id="cKind"></div>
+    <p id="cText"></p>
+    <div id="cVoucher" hidden></div>
+    <div id="cCanzone" hidden></div>
+    <p class="nota" id="cNota" hidden>Scrivimi la risposta corretta per ricevere una ricompensa</p>
+    <button class="close" id="chiudi" type="button">Chiudi</button>
+  </div>
+</div>
+
+<script>
+  /* ====== DA PERSONALIZZARE ======
+     NOME: se lo scrivi, il titolo diventa "Per Giulia, una finestra al giorno".
+     VOCI: una per giorno (1-24). "tipo" può essere qualsiasi etichetta: Messaggio, Buono, Ricordo, Missione... */
+  const NOME = "Francesca";
+  const ANNO = 2026;
+  const VOCI = [
+    { tipo: "Buono", testo: "",
+      buono: { titolo: "Un massaggio rilassante", per: "Francesca", da: "Simone", codice: "N° 0001", file: "buono-massaggio.png", coperto: true, validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi, anche all'ultimo minuto." } },
+    { tipo: "Messaggio", testo: "Non troverai un regalo dietro ogni finestra. Ma dietro ognuna ci sono io che penso a te." },
+    { tipo: "Buono", testo: "",
+      buono: { titolo: "Una colazione al Bar San Carlo", dove: "Piazza San Carlo, Torino", per: "Francesca", da: "Simone", codice: "N° 0003", file: "buono-colazione-bar-san-carlo.png", coperto: true, validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi." } },
+    { tipo: "Messaggio", testo: "Mi piace chi sono quando sono con te.\n\nTi aspetto a Torino😘" },
+    { tipo: "Buono", testo: "",
+      buono: { stile: "cinema", titolo: "Ingresso per due + caramelle", film: "scelto da te", data: "quando vuoi", offre: "Simone", codice: "N° 0005", file: "biglietto-cinema.png", coperto: true } },
+    { tipo: "Ricordo", testo: "Oggi vorrei condividere con te un ricordo che spesso mi viene in mente. Io, te, sushi e Superga. Tu eri tanto bella quanto io nervoso." },
+    { tipo: "Indovinello", testo: "Siamo una squadra di tanti colori.\nNon scriviamo parole: le facciamo brillare.\nCon te lavoriamo dalla mattina alla sera,\ne senza di noi il libro resta tutto grigio.\n\nChi siamo?" },
+    { tipo: "Missione", testo: "Scrivi su un foglio tre cose che vuoi fare insieme a me nel nuovo anno. Conservalo, la prima sera che passiamo insieme da soli organizziamo." },
+    { tipo: "Indovinello", testo: "Nasco da foglie e fiori, dentro una tazza.\nSono caldo, profumato e senza fretta.\nDopo una giornata sui libri\nti sciolgo i pensieri uno a uno.\nNon sono caffè: con me si dorme meglio.\n\nChi sono?" },
+    { tipo: "Buono", testo: "",
+      buono: { titolo: "Buono jolly", per: "Francesca", da: "Simone", codice: "N° 0010", file: "buono-jolly.png", coperto: true, clausola: "Vale un desiderio a tua scelta. Simone esegue, senza discutere.", validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi." } },
+    { tipo: "Indovinello", testo: "Siamo una coppia che non si separa mai.\nStiamo sempre ai tuoi piedi, ma ti scaldiamo il cuore.\nCon noi il pavimento freddo non fa più paura\ne lo studio diventa più morbido.\n\nChi siamo?" },
+    { tipo: "Messaggio", testo: "Un giorno qualcuno ti dirà «grazie, dottoressa». Io ho cominciato a dirti grazie molto prima." },
+    { tipo: "Buono", testo: "",
+      buono: { stile: "menu", kicker: "Buono per una cena", nome: "Da Simone", sottotitolo: "Cucina casalinga · solo su prenotazione", ospite: "Francesca", piatto: "Spaghetti alla carbonara", descr: "Cucinata al momento dallo chef in persona. Senza panna, ovviamente.", conto: "Conto: offre la casa", codice: "N° 0013", file: "buono-carbonara.png", coperto: true } },
+    { tipo: "Messaggio", testo: "Tre cose che mi piacciono di te: come ridi, come ascolti, la tua dedizione nell'aiutare gli altri." },
+    { tipo: "Buono", testo: "",
+      buono: { titolo: "Una cioccolata calda davanti a un film romantico", per: "Francesca", da: "Simone", codice: "N° 0015", file: "buono-cioccolata-film.png", coperto: true, validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi." } },
+    { tipo: "Canzone", testo: "Questa canzone mi fa venire in mente te, dopo Parigi ancor di più.",
+      canzone: { titolo: "Il mio giorno più bello nel mondo", artista: "Renga", link: "https://www.youtube.com/results?search_query=Renga+Il+mio+giorno+pi%C3%B9+bello+nel+mondo" } },
+    { tipo: "Messaggio", testo: "Oggi hai chirurgia. Stai tranquilla: hai la mano ferma, la testa lucida e uno che tifa per te da qui. Se i professori sono furbi, ti danno trenta. Se non lo sono, li operi tu. In bocca al lupo, dottoressa!" },
+    { tipo: "Buono", testo: "",
+      buono: { titolo: "Una corsa insieme", per: "Francesca", da: "Simone", codice: "N° 0018", file: "buono-corsa.png", coperto: true, clausola: "Ogni lamentela di Simone costa 1 €, da versare a Francesca.", validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi." } },
+    { tipo: "Missione", testo: "Stasera scrivimi tre parole che descrivono il nostro anno." },
+    { tipo: "Messaggio", testo: "Mancano pochi giorni a Natale, e il regalo che aspetto di più è il tempo con te." },
+    { tipo: "Messaggio", testo: "Oggi hai psichiatria. Dicono che serva a capire le persone: tu con me hai già fatto il tirocinio, e sono un caso complicato. Con i professori sarà una passeggiata. In bocca al lupo, dottoressa!" },
+    { tipo: "Ricordo", testo: "Una piccola cosa che hai fatto e che non sai quanto mi sia rimasta in testa. Te la racconto di persona." },
+    { tipo: "Messaggio", testo: "Domani è la vigilia. Stanotte dormi tranquilla: ti aspetta una sorpresa." },
+    { tipo: "Buono", testo: "Questa è l'ultima finestra. Quella che conta davvero si apre con una persona accanto. Ti aspetto.",
+      buono: { titolo: "Una cena da DaDino", dove: "Corso Allamano, Grugliasco", per: "Francesca", da: "Simone", codice: "N° 0024", validita: "Valido tutto il 2027", note: "Da riscuotere quando vuoi.", file: "buono-cena-dadino.png", coperto: true } }
+  ];
+  /* ====== FINE PERSONALIZZAZIONE ====== */
+
+  const ORDINE = [14,3,22,9,17,1,20,6,12,24,8,15,2,19,11,5,23,10,16,4,21,7,13,18];
+  const CHIAVE = "avvento-finestre-aperte";
+  const $ = (id) => document.getElementById(id);
+
+  let aperte = new Set();
+  let anteprima = false;
+
+  function leggi() {
+    try { const v = JSON.parse(localStorage.getItem(CHIAVE) || "[]"); if (Array.isArray(v)) aperte = new Set(v); } catch (e) {}
+  }
+  function salva() {
+    if (anteprima) return;
+    try { localStorage.setItem(CHIAVE, JSON.stringify([...aperte])); } catch (e) {}
+  }
+
+  function sbloccateFinoA() {
+    if (anteprima) return 24;
+    const ora = new Date();
+    const inizio = new Date(ANNO, 11, 1);
+    if (ora < inizio) return 0;
+    if (ora.getFullYear() === ANNO && ora.getMonth() === 11) return Math.min(ora.getDate(), 24);
+    return 24;
+  }
+
+  function stato(giorno, fino) {
+    if (anteprima) return aperte.has(giorno) ? "open" : "ready";
+    if (aperte.has(giorno)) return "open";
+    if (giorno > fino) return "locked";
+    return giorno === fino && fino < 24 ? "today" : "ready";
+  }
+
+  function disegna() {
+    const fino = sbloccateFinoA();
+    const g = $("griglia");
+    g.innerHTML = "";
+    ORDINE.forEach((giorno) => {
+      const s = stato(giorno, fino);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "door";
+      b.dataset.state = s;
+      b.dataset.giorno = giorno;
+      b.setAttribute("aria-label", "Finestra " + giorno + (s === "locked" ? ", ancora chiusa" : s === "open" ? ", già aperta" : ", da aprire"));
+      b.innerHTML = "<span>" + giorno + "</span>";
+      g.appendChild(b);
+    });
+
+    const aperteN = [...aperte].length;
+    $("conta").textContent = aperteN + (aperteN === 1 ? " finestra aperta" : " finestre aperte") + " su 24";
+
+    const intro = $("intro");
+    if (!anteprima && fino === 0) {
+      const giorni = Math.ceil((new Date(ANNO, 11, 1) - new Date()) / 86400000);
+      intro.textContent = "Si comincia il 1° dicembre. " + (giorni === 1 ? "Manca un giorno." : "Mancano " + giorni + " giorni.") + " Ogni giorno si apre una finestra in più, in ordine sparso.";
+    } else if (!anteprima && fino === 24 && new Date().getMonth() === 11 && new Date().getDate() >= 24) {
+      intro.textContent = "Sono tutte aperte da oggi. Se ne hai saltata qualcuna, puoi recuperarla.";
+    } else {
+      intro.textContent = "Ogni giorno si apre una finestra in più, in ordine sparso. Quelle che hai saltato restano ad aspettarti.";
+    }
+    $("anteprima").textContent = anteprima ? "Esci dall'anteprima" : "Anteprima: sblocca tutte le finestre";
+    $("anteprima").hidden = !anteprima;
+  }
+
+  /* ----- Scarica il buono come immagine PNG ----- */
+  let downloads = null;
+  try { window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {}); } catch (e) {}
+  if (!window.claude) {
+    downloads = { save: async ({ filename, data }) => {
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } };
+  }
+
+  const IW = 640, IM = 28, ICW = IW - 2 * IM, SFONDO = '#16264a';
+  const SERIF = `'DM Serif Display', Georgia, 'Times New Roman', serif`;
+  const SANS = `'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif`;
+  const MONO = `ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace`;
+  const FOGLIE = ['M20 34 C12 30 10 20 20 8 C30 20 28 30 20 34Z', 'M20 34 C10 33 4 26 6 16 C14 18 19 24 20 34Z', 'M20 34 C30 33 36 26 34 16 C26 18 21 24 20 34Z'];
+
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function spezza(c, testo, max) {
+    const out = [];
+    let cur = '';
+    String(testo).split(' ').forEach((p) => {
+      const t = cur ? cur + ' ' + p : p;
+      if (cur && c.measureText(t).width > max) { out.push(cur); cur = p; } else { cur = t; }
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function scrivi(c, s, x, y, font, colore, ls, align) {
+    c.font = font;
+    c.fillStyle = colore;
+    c.textAlign = align || 'left';
+    c.letterSpacing = (ls || 0) + 'px';
+    c.fillText(s, x, y);
+  }
+
+  function disegnaBuono(c, b, h) {
+    const x = IM, w = ICW, y0 = IM, pad = 36, ix = x + pad, iw = w - 2 * pad;
+    if (h) {
+      c.fillStyle = '#f4f7f3'; rr(c, x, y0, w, h, 10); c.fill();
+      c.strokeStyle = '#b08840'; c.lineWidth = 1.5; rr(c, x + 12, y0 + 12, w - 24, h - 24, 2); c.stroke();
+    }
+    const cy = y0 + 56;
+    c.save();
+    c.translate(ix, cy - 18); c.scale(0.9, 0.9);
+    c.strokeStyle = '#b08840'; c.lineWidth = 1.8; c.lineJoin = 'round';
+    FOGLIE.forEach((d) => c.stroke(new Path2D(d)));
+    c.restore();
+    c.textBaseline = 'middle';
+    scrivi(c, 'BUONO REGALO', ix + 48, cy, `700 13px ${SANS}`, '#b08840', 4);
+    scrivi(c, b.codice || '', ix + iw, cy, `500 13px ${SANS}`, '#5d7471', 1, 'right');
+    c.textBaseline = 'alphabetic';
+    let y = cy + 18 + 24;
+    c.font = `400 44px ${SERIF}`; c.letterSpacing = '0px';
+    spezza(c, b.titolo, iw).forEach((r) => { y += 50; scrivi(c, r, ix, y, `400 44px ${SERIF}`, '#1f3a37'); });
+    y += 12;
+    const righe = [];
+    if (b.dove) righe.push(['DOVE', b.dove]);
+    righe.push(['PER', b.per], ['DA', b.da]);
+    righe.forEach(([k, v]) => {
+      y += 42;
+      scrivi(c, k, ix, y, `600 12px ${SANS}`, '#5d7471', 3);
+      scrivi(c, v, ix + 64, y, `400 28px ${SERIF}`, '#1f3a37');
+      c.strokeStyle = 'rgba(31,58,55,.3)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(ix + 64, y + 9); c.lineTo(ix + iw, y + 9); c.stroke();
+    });
+    if (b.clausola) {
+      c.font = `500 17px ${SANS}`; c.letterSpacing = '0px';
+      const ls = spezza(c, b.clausola, iw - 32);
+      const hh = ls.length * 24 + 20;
+      y += 26;
+      if (h) { c.fillStyle = 'rgba(176,136,64,.14)'; rr(c, ix, y, iw, hh, 6); c.fill(); }
+      ls.forEach((r, i) => scrivi(c, r, ix + 16, y + 28 + i * 24, `500 17px ${SANS}`, '#1f3a37'));
+      y += hh;
+    }
+    y += 38;
+    if (h) {
+      c.strokeStyle = 'rgba(31,58,55,.35)'; c.lineWidth = 2; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(ix, y); c.lineTo(ix + iw, y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = SFONDO;
+      [x, x + w].forEach((px) => { c.beginPath(); c.arc(px, y, 13, 0, Math.PI * 2); c.fill(); });
+    }
+    y += 40;
+    scrivi(c, b.validita || '', ix, y, `500 16px ${SANS}`, '#1f3a37');
+    if (b.note) { y += 28; scrivi(c, b.note, ix, y, `400 14px ${SANS}`, '#5d7471'); }
+    return y + 44;
+  }
+
+  function disegnaBiglietto(c, b, h) {
+    const x = IM, w = ICW, y0 = IM, stubW = 130, mainW = w - stubW, ix = x + 30, iw = mainW - 52;
+    if (h) {
+      c.fillStyle = '#b8432f'; rr(c, x, y0, w, h, 12); c.fill();
+      c.save(); rr(c, x, y0, w, h, 12); c.clip();
+      c.fillStyle = '#f6e6d3'; c.fillRect(x + mainW, y0, stubW, h); c.restore();
+    }
+    c.textBaseline = 'alphabetic';
+    let y = y0 + 42;
+    scrivi(c, 'CINEMA · BIGLIETTO', ix, y, `500 12px ${MONO}`, '#ffd9a8', 4);
+    c.font = `700 34px ${MONO}`; c.letterSpacing = '0px';
+    spezza(c, b.titolo.toUpperCase(), iw).forEach((r, i) => { y += i ? 40 : 46; scrivi(c, r, ix, y, `700 34px ${MONO}`, '#fff1e4'); });
+    y += 10;
+    [['FILM', b.film], ['DATA', b.data], ['OFFRE', b.offre]].forEach(([k, v]) => {
+      c.font = `500 17px ${MONO}`; c.letterSpacing = '0px';
+      spezza(c, v, iw - 76).forEach((r, i) => {
+        y += i ? 24 : 32;
+        if (!i) scrivi(c, k, ix, y, `600 11px ${MONO}`, '#ffd9a8', 3);
+        scrivi(c, r, ix + 76, y, `500 17px ${MONO}`, '#fff1e4');
+      });
+    });
+    y += 26;
+    c.fillStyle = '#fff1e4'; c.globalAlpha = 0.85;
+    for (let px = 0; px < iw; px += 21) {
+      [[0, 3], [6, 1.5], [13.5, 4.5]].forEach(([o, bw]) => { if (px + o < iw) c.fillRect(ix + px + o, y, Math.min(bw, iw - px - o), 34); });
+    }
+    c.globalAlpha = 1;
+    y += 34;
+    if (h) {
+      const sx = x + mainW, cx = sx + stubW / 2, cy = y0 + h / 2;
+      c.strokeStyle = 'rgba(74,29,18,.5)'; c.lineWidth = 2; c.setLineDash([7, 6]);
+      c.beginPath(); c.moveTo(sx, y0 + 16); c.lineTo(sx, y0 + h - 16); c.stroke(); c.setLineDash([]);
+      c.fillStyle = SFONDO;
+      [y0, y0 + h].forEach((py) => { c.beginPath(); c.arc(sx, py, 13, 0, Math.PI * 2); c.fill(); });
+      scrivi(c, 'POSTI', cx, cy - 36, `500 12px ${MONO}`, '#4a1d12', 3, 'center');
+      scrivi(c, '2', cx, cy + 22, `700 68px ${MONO}`, '#4a1d12', 0, 'center');
+      scrivi(c, b.codice || '', cx, cy + 50, `500 12px ${MONO}`, '#4a1d12', 1, 'center');
+    }
+    return y + 30;
+  }
+
+  async function esportaBuono(b) {
+    try {
+      await Promise.all([
+        document.fonts.load(`400 40px ${SERIF}`),
+        document.fonts.load(`400 16px ${SANS}`),
+        document.fonts.load(`700 13px ${SANS}`)
+      ]);
+    } catch (e) {}
+    const S = 2;
+    const disegna = b.stile === 'cinema' ? disegnaBiglietto : b.stile === 'menu' ? disegnaMenu : disegnaBuono;
+    const fondo = disegna(document.createElement('canvas').getContext('2d'), b, 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = IW * S;
+    canvas.height = Math.ceil((fondo + IM) * S);
+    const c = canvas.getContext('2d');
+    c.scale(S, S);
+    c.fillStyle = SFONDO;
+    c.fillRect(0, 0, IW, fondo + IM);
+    disegna(c, b, fondo - IM);
+    return new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+  }
+
+  function aggiungiScarica(box, b, el) {
+    if (!downloads) return;
+    const wrap = el('div', 'dl');
+    const btn = el('button', 'dl-btn', 'Scarica il buono');
+    btn.type = 'button';
+    const msg = el('span', 'dl-msg');
+    msg.setAttribute('role', 'status');
+    btn.addEventListener('click', async () => {
+      msg.textContent = '';
+      try {
+        const blob = await esportaBuono(b);
+        if (!blob) throw new Error('vuoto');
+        await downloads.save({ filename: b.file || 'buono.png', data: blob });
+        msg.textContent = 'Buono salvato.';
+      } catch (e) {
+        if (e && e.code === 'declined') return;
+        msg.textContent = 'Non riesco a salvare il file da qui. Prova ad aprire la pagina in un browser.';
+      }
+    });
+    wrap.append(btn, msg);
+    box.appendChild(wrap);
+  }
+
+  function inserisci(box, b, el, nodo) {
+    if (!b.coperto) { box.appendChild(nodo); aggiungiScarica(box, b, el); return; }
+    const busta = el('button', 'busta');
+    busta.type = 'button';
+    busta.setAttribute('aria-label', 'Apri la busta per scoprire il buono');
+    busta.append(el('div', 'b-flap'), el('div', 'b-seal', '♥'), el('span', 'b-txt', 'Tocca per aprire'));
+    busta.addEventListener('click', () => {
+      busta.remove();
+      nodo.classList.add('svela');
+      box.appendChild(nodo);
+      aggiungiScarica(box, b, el);
+    });
+    box.appendChild(busta);
+  }
+
+  function mostraCanzone(s) {
+    const box = $('cCanzone');
+    box.innerHTML = '';
+    box.hidden = !s;
+    if (!s) return;
+    const el = (tag, cls, txt) => { const n = document.createElement(tag); n.className = cls; if (txt) n.textContent = txt; return n; };
+    const l = el('a', 'dl-btn song-link', 'Ascolta');
+    l.href = s.link;
+    l.target = '_blank';
+    l.rel = 'noopener noreferrer';
+    box.append(el('div', 'song-t', s.titolo), el('div', 'song-a', s.artista), l, el('div', 'song-v', 'Alza il volume 🔊'));
+  }
+
+  function menuEl(b, el) {
+    const m = el('div', 'menu');
+    m.setAttribute('role', 'img');
+    m.setAttribute('aria-label', 'Buono per una cena al ristorante ' + b.nome + ': ' + b.piatto + ', tavolo per ' + b.ospite);
+    const foot = el('div', 'm-foot');
+    foot.append(el('span', '', b.conto), el('span', '', b.codice));
+    m.append(el('div', 'm-kicker', b.kicker), el('div', 'm-name', b.nome), el('div', 'm-sub', b.sottotitolo), el('div', 'm-rule'), el('div', 'm-lbl', 'Tavolo riservato a'), el('div', 'm-guest', b.ospite), el('div', 'm-rule'), el('div', 'm-lbl', 'Piatto del giorno'), el('div', 'm-dish', b.piatto), el('div', 'm-desc', b.descr), el('div', 'm-rule'), foot);
+    return m;
+  }
+
+  function disegnaMenu(c, b, h) {
+    const x = IM, w = ICW, y0 = IM, pad = 40, cx = x + w / 2, iw = w - 2 * pad, oro = '#e0a458', mute = '#b9ab98', chiaro = '#f2e9dc';
+    if (h) {
+      c.fillStyle = '#241f1c'; rr(c, x, y0, w, h, 6); c.fill();
+      c.strokeStyle = oro; c.lineWidth = 1.5; rr(c, x + 12, y0 + 12, w - 24, h - 24, 2); c.stroke();
+    }
+    c.textBaseline = 'alphabetic';
+    const regola = (yy) => {
+      if (!h) return;
+      c.strokeStyle = 'rgba(224,164,88,.5)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(cx - 110, yy); c.lineTo(cx + 110, yy); c.stroke();
+    };
+    let y = y0 + 62;
+    scrivi(c, (b.kicker || '').toUpperCase(), cx, y, `600 13px ${SANS}`, oro, 5, 'center');
+    y += 62;
+    scrivi(c, b.nome, cx, y, `400 60px ${SERIF}`, chiaro, 0, 'center');
+    y += 32;
+    scrivi(c, b.sottotitolo || '', cx, y, `400 16px ${SANS}`, mute, 0, 'center');
+    y += 30; regola(y);
+    y += 36;
+    scrivi(c, 'TAVOLO RISERVATO A', cx, y, `600 12px ${SANS}`, mute, 4, 'center');
+    y += 46;
+    scrivi(c, b.ospite, cx, y, `400 42px ${SERIF}`, chiaro, 0, 'center');
+    y += 30; regola(y);
+    y += 36;
+    scrivi(c, 'PIATTO DEL GIORNO', cx, y, `600 12px ${SANS}`, mute, 4, 'center');
+    c.font = `400 36px ${SERIF}`; c.letterSpacing = '0px';
+    spezza(c, b.piatto, iw).forEach((r) => { y += 44; scrivi(c, r, cx, y, `400 36px ${SERIF}`, chiaro, 0, 'center'); });
+    c.font = `400 16px ${SANS}`; c.letterSpacing = '0px';
+    spezza(c, b.descr || '', iw - 40).forEach((r, i) => { y += i ? 24 : 32; scrivi(c, r, cx, y, `400 16px ${SANS}`, '#d9cdbb', 0, 'center'); });
+    y += 30; regola(y);
+    y += 36;
+    scrivi(c, b.conto || '', x + pad, y, `500 15px ${SANS}`, mute, 0, 'left');
+    scrivi(c, b.codice || '', x + w - pad, y, `500 15px ${SANS}`, mute, 1, 'right');
+    return y + 48;
+  }
+
+  function biglietto(b, el) {
+    const t = el("div", "ticket");
+    t.setAttribute("role", "img");
+    t.setAttribute("aria-label", "Biglietto del cinema: " + b.titolo + ", film " + b.film + ", offre " + b.offre);
+    const riga = (k, val) => { const r = el("div", "t-row"); r.append(el("span", "", k), el("b", "", val)); return r; };
+    const main = el("div", "t-main");
+    main.append(el("div", "t-kicker", "Cinema · Biglietto"), el("div", "t-title", b.titolo), riga("Film", b.film), riga("Data", b.data), riga("Offre", b.offre), el("div", "t-bars"));
+    const stub = el("div", "t-stub");
+    stub.append(el("div", "t-admit", "Posti"), el("div", "t-n", "2"), el("div", "t-code", b.codice));
+    t.append(main, stub);
+    return t;
+  }
+  function mostraBuono(b) {
+    const box = $("cVoucher");
+    box.innerHTML = "";
+    box.hidden = !b;
+    box.closest(".card").classList.toggle("wide", !!b);
+    if (!b) return;
+    const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; };
+    if (b.stile === "cinema") { inserisci(box, b, el, biglietto(b, el)); return; }
+    if (b.stile === "menu") { inserisci(box, b, el, menuEl(b, el)); return; }
+    const v = el("div", "voucher");
+    v.setAttribute("role", "img");
+    v.setAttribute("aria-label", "Buono regalo: " + b.titolo + ", per " + b.per + ", da " + b.da);
+    const top = el("div", "v-top");
+    const logo = el("span");
+    logo.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 34 C12 30 10 20 20 8 C30 20 28 30 20 34Z"/><path d="M20 34 C10 33 4 26 6 16 C14 18 19 24 20 34Z"/><path d="M20 34 C30 33 36 26 34 16 C26 18 21 24 20 34Z"/></g></svg>';
+    top.append(logo.firstChild, el("span", "v-brand", "Buono regalo"), el("span", "v-code", b.codice));
+    const riga = (k, val) => { const r = el("div", "v-row"); r.append(el("span", "", k), el("b", "", val)); return r; };
+    const foot = el("div", "v-foot");
+    foot.append(el("span", "", b.validita));
+    v.append(top, el("div", "v-title", b.titolo), ...(b.dove ? [riga("Dove", b.dove)] : []), riga("Per", b.per), riga("Da", b.da), ...(b.clausola ? [el("div", "v-clausola", b.clausola)] : []), el("div", "v-perf"), foot, el("div", "v-fine", b.note));
+    inserisci(box, b, el, v);
+  }
+  function apri(giorno) {
+    const v = VOCI[giorno - 1];
+    $("cNum").textContent = giorno;
+    $("cKind").textContent = v.tipo;
+    $("cText").textContent = v.testo;
+    $("cText").hidden = !v.testo;
+    $("cNota").hidden = v.tipo !== "Indovinello";
+    mostraCanzone(v.canzone);
+    mostraBuono(v.buono);
+    $("overlay").hidden = false;
+    $("chiudi").focus();
+    aperte.add(giorno);
+    salva();
+  }
+  function chiudi() {
+    $("overlay").hidden = true;
+    disegna();
+  }
+
+  $("griglia").addEventListener("click", (e) => {
+    const b = e.target.closest(".door");
+    if (!b) return;
+    const giorno = Number(b.dataset.giorno);
+    if (b.dataset.state === "locked") {
+      $("stato").textContent = "Questa finestra si apre il " + giorno + " dicembre. Ancora un po' di pazienza.";
+      return;
+    }
+    $("stato").textContent = "";
+    apri(giorno);
+  });
+  $("chiudi").addEventListener("click", chiudi);
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) chiudi(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) chiudi(); });
+
+  $("anteprima").addEventListener("click", (e) => {
+    e.preventDefault();
+    if (location.hash === "#anteprima") { history.replaceState(null, "", location.pathname + location.search); }
+    else { location.hash = "anteprima"; }
+    sincronizza();
+  });
+  function sincronizza() {
+    anteprima = location.hash === "#anteprima";
+    leggi();
+    if (anteprima) { aperte = new Set(); }
+    $("stato").textContent = "";
+    disegna();
+  }
+  window.addEventListener("hashchange", sincronizza);
+
+  if (NOME) $("titolo").innerHTML = "Per " + NOME.replace(/[<>&]/g, "") + ", <em>una finestra</em> al giorno";
+  sincronizza();
+</script>
+</body>
+</html>
